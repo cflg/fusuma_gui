@@ -64,6 +64,14 @@ Run the automated script:
 ```
 The resulting binary will be placed in `dist/fusuma-config`.
 
+### Building an AppImage (Recommended)
+
+To create a portable AppImage that runs on any Linux distribution without installing dependencies, run:
+```bash
+./build_appimage.sh
+```
+This will compile the app and generate a `FusumaConfig-x86_64.AppImage` file ready for distribution.
+
 ## Troubleshooting
 
 - **Touchpad gestures not working:** Fusuma requires specific permissions to read your touchpad hardware. The built-in diagnostics tool will automatically detect your touchpad (parsing `/proc/bus/input/devices`) and offer to apply a secure Udev rule (`TAG+="uaccess"`) using `pkexec`.

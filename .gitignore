@@ -38,6 +38,9 @@ Thumbs.db
 TODO.md
 PLUGINS_GUIDE.md
 .engram/*
+*.AppImage
+AppDir/
+appimagetool*
 
 # qtcreator generated files
 *.pro.user*
