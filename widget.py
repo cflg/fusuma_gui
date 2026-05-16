@@ -1,18 +1,26 @@
 import sys
 import re
 import os
+import yaml
 from pathlib import Path
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
+                               QHBoxLayout, QLabel, QLineEdit, QSpinBox, QDoubleSpinBox,
+                               QPushButton, QComboBox, QTabWidget, QScrollArea, 
+                               QMessageBox, QStackedWidget, QFrame, QFormLayout, QGroupBox, QInputDialog)
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QIcon
+
+def get_resource_path(relative_path):
+    try:
+        base_path = sys._MEIPASS
+    except Exception:
+        base_path = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base_path, relative_path)
+
 from services.config_service import FusumaConfigService
 from services.systemd_service import SystemdService
 from services.plugin_service import PluginService
 from services.i18n_service import t, get_i18n_service
-
-from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
-                               QHBoxLayout, QLabel, QLineEdit, QSpinBox, QDoubleSpinBox,
-                               QPushButton, QComboBox, QTabWidget, QScrollArea,
-                               QMessageBox, QStackedWidget, QFrame, QFormLayout, QGroupBox, QInputDialog)
-from PySide6.QtCore import Qt, QTimer
-
 from services.diagnostic_service import DiagnosticService
 
 class PhaseAction(QWidget):
@@ -209,6 +217,7 @@ class FusumaEditor(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(t("app_title"))
+        self.setWindowIcon(QIcon(get_resource_path(os.path.join("assets", "fusuma.png"))))
         self.resize(750, 700)
 
         self.config_service = FusumaConfigService()
@@ -513,24 +522,37 @@ class FusumaEditor(QMainWindow):
         desktop_dir.mkdir(parents=True, exist_ok=True)
         
         shortcut_path = desktop_dir / "fusuma-gui.desktop"
-        script_path = Path(__file__).resolve()
         
+        icon_dir = Path.home() / ".local" / "share" / "icons" / "hicolor" / "256x256" / "apps"
+        icon_dir.mkdir(parents=True, exist_ok=True)
+        icon_dest = icon_dir / "fusuma.png"
+        
+        try:
+            import shutil
+            shutil.copyfile(get_resource_path(os.path.join("assets", "fusuma.png")), icon_dest)
+        except Exception:
+            pass
+            
+        if getattr(sys, 'frozen', False):
+            exec_cmd = sys.executable
+        else:
+            exec_cmd = f"python3 {Path(__file__).resolve()}"
+            
         content = f"""[Desktop Entry]
 Name=Fusuma Config
 Comment=Configurador visual para gestos de Fusuma
-Exec=python3 {script_path}
-Icon=preferences-desktop-touchpad
+Exec={exec_cmd}
+Icon={icon_dest}
 Terminal=false
 Type=Application
 Categories=Settings;HardwareSettings;
 """
-        try:
-            with open(shortcut_path, 'w') as f:
-                f.write(content)
-            os.chmod(shortcut_path, 0o755)
-            QMessageBox.information(self, t("msg_success"), t("msg_desktop_ok", path=shortcut_path))
-        except Exception as e:
-            QMessageBox.critical(self, t("msg_error"), t("msg_desktop_err", err=str(e)))
+        with open(shortcut_path, 'w') as f:
+            f.write(content)
+            
+        import stat
+        os.chmod(shortcut_path, shortcut_path.stat().st_mode | stat.S_IEXEC)
+        QMessageBox.information(self, t("shortcut_title"), t("shortcut_msg"))
 
     def install_appmatcher_topbar(self):
         self.btn_install_plugin.setText(t("plugin_installing"))
@@ -755,6 +777,11 @@ Categories=Settings;HardwareSettings;
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
+    
+    icon_path = get_resource_path(os.path.join("assets", "fusuma.png"))
+    if os.path.exists(icon_path):
+        app.setWindowIcon(QIcon(icon_path))
+        
     window = FusumaEditor()
     window.show()
     sys.exit(app.exec())

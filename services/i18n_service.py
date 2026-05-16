@@ -1,13 +1,21 @@
 import os
+import sys
 import json
 from pathlib import Path
+
+def get_resource_path(relative_path):
+    try:
+        base_path = sys._MEIPASS
+    except Exception:
+        base_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base_path, relative_path)
 
 class I18nService:
     def __init__(self):
         self.config_dir = Path.home() / ".config" / "fusuma"
         self.config_file = self.config_dir / "gui_config.json"
         
-        self.locales_dir = Path(__file__).parent.parent / "locales"
+        self.locales_dir = Path(get_resource_path("locales"))
         self.current_lang = "es"
         self.translations = {}
         
