@@ -10,7 +10,16 @@ class PluginService:
 
     def install_plugin(self, plugin_name):
         try:
-            subprocess.run(["pkexec", "gem", "install", plugin_name], check=True)
+            cmd = f"pkexec gem install {plugin_name}"
+            subprocess.run(cmd, shell=True, check=True)
+            return True
+        except subprocess.CalledProcessError:
+            return False
+
+    def uninstall_plugin(self, plugin_name):
+        try:
+            cmd = f"pkexec gem uninstall -x {plugin_name}"
+            subprocess.run(cmd, shell=True, check=True)
             return True
         except subprocess.CalledProcessError:
             return False

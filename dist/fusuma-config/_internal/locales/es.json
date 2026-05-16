@@ -100,5 +100,9 @@
   "installer_success_title": "Instalación Exitosa",
   "installer_success_msg": "¡Fusuma se instaló correctamente!\n\nIMPORTANTE: El sistema te agregó al grupo 'input' para leer el touchpad. Es OBLIGATORIO que REINICIES LA COMPUTADORA para que estos permisos tengan efecto.\n\nLa aplicación se cerrará ahora.",
   "installer_error_title": "Error de Instalación",
-  "installer_error_msg": "Hubo un error durante la instalación:\n\n{err}"
+  "installer_error_msg": "Hubo un error durante la instalación:\n\n{err}",
+  "plugin_uninstall": "Desinstalar",
+  "plugin_uninstalling": "Desinstalando...",
+  "msg_plugin_uninstalled": "El plugin '{plugin}' ha sido desinstalado correctamente.",
+  "msg_plugin_uninstall_err": "Error al intentar desinstalar el plugin '{plugin}'."
 }

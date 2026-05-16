@@ -100,5 +100,9 @@
   "installer_success_title": "インストール成功",
   "installer_success_msg": "Fusumaが正常にインストールされました！\n\n重要：システムはタッチパッドを読み取るためにあなたを'input'グループに追加しました。これらの権限を有効にするには、コンピューターを再起動することが必須です。\n\nアプリケーションを終了します。",
   "installer_error_title": "インストールエラー",
-  "installer_error_msg": "インストール中にエラーが発生しました：\n\n{err}"
+  "installer_error_msg": "インストール中にエラーが発生しました：\n\n{err}",
+  "plugin_uninstall": "アンインストール",
+  "plugin_uninstalling": "アンインストール中...",
+  "msg_plugin_uninstalled": "プラグイン '{plugin}' が正常にアンインストールされました。",
+  "msg_plugin_uninstall_err": "プラグイン '{plugin}' のアンインストール中にエラーが発生しました。"
 }

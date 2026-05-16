@@ -451,12 +451,13 @@ class FusumaEditor(QMainWindow):
             btn_install = QPushButton()
             
             if self.plugin_service.is_plugin_installed(name):
-                btn_install.setText(t("plugin_installed"))
-                btn_install.setEnabled(False)
+                btn_install.setText(t("plugin_uninstall"))
+                btn_install.setStyleSheet("background-color: #c0392b; color: white; padding: 5px 15px;")
             else:
                 btn_install.setText(t("plugin_install"))
                 btn_install.setStyleSheet("background-color: #2980b9; color: white; padding: 5px 15px;")
-                btn_install.clicked.connect(lambda checked, n=name, b=btn_install: self.install_generic_plugin(n, b))
+                
+            btn_install.clicked.connect(lambda checked, n=name, b=btn_install: self.toggle_generic_plugin(n, b))
                 
             h_layout.addWidget(lbl_desc, stretch=1)
             h_layout.addWidget(btn_install)
@@ -569,22 +570,43 @@ Categories=Settings;HardwareSettings;
             self.btn_install_plugin.setEnabled(True)
             QMessageBox.critical(self, t("msg_error"), t("msg_appmatcher_err"))
 
-    def install_generic_plugin(self, plugin_name, btn):
-        btn.setText(t("plugin_installing"))
-        btn.setEnabled(False)
-        QApplication.processEvents()
+    def toggle_generic_plugin(self, plugin_name, btn):
+        is_installed = self.plugin_service.is_plugin_installed(plugin_name)
         
-        success = self.plugin_service.install_plugin(plugin_name)
-        if success:
-            btn.setText(t("plugin_installed"))
-            btn.setStyleSheet("")
-            QMessageBox.information(self, t("msg_success"), t("msg_plugin_ok", plugin=plugin_name))
-            if plugin_name == "fusuma-plugin-appmatcher":
-                self.btn_install_plugin.setVisible(False)
+        if is_installed:
+            btn.setText(t("plugin_uninstalling"))
+            btn.setEnabled(False)
+            QApplication.processEvents()
+            
+            success = self.plugin_service.uninstall_plugin(plugin_name)
+            if success:
+                btn.setText(t("plugin_install"))
+                btn.setStyleSheet("background-color: #2980b9; color: white; padding: 5px 15px;")
+                btn.setEnabled(True)
+                QMessageBox.information(self, t("msg_success"), t("msg_plugin_uninstalled", plugin=plugin_name))
+                if plugin_name == "fusuma-plugin-appmatcher":
+                    self.btn_install_plugin.setVisible(True)
+            else:
+                btn.setText(t("plugin_uninstall"))
+                btn.setEnabled(True)
+                QMessageBox.critical(self, t("msg_error"), t("msg_plugin_uninstall_err", plugin=plugin_name))
         else:
-            btn.setText(t("plugin_install"))
-            btn.setEnabled(True)
-            QMessageBox.critical(self, t("msg_error"), t("msg_plugin_err", plugin=plugin_name))
+            btn.setText(t("plugin_installing"))
+            btn.setEnabled(False)
+            QApplication.processEvents()
+            
+            success = self.plugin_service.install_plugin(plugin_name)
+            if success:
+                btn.setText(t("plugin_uninstall"))
+                btn.setStyleSheet("background-color: #c0392b; color: white; padding: 5px 15px;")
+                btn.setEnabled(True)
+                QMessageBox.information(self, t("msg_success"), t("msg_plugin_ok", plugin=plugin_name))
+                if plugin_name == "fusuma-plugin-appmatcher":
+                    self.btn_install_plugin.setVisible(False)
+            else:
+                btn.setText(t("plugin_install"))
+                btn.setEnabled(True)
+                QMessageBox.critical(self, t("msg_error"), t("msg_plugin_err", plugin=plugin_name))
 
     def update_combo(self):
         self.combo_context.blockSignals(True)
