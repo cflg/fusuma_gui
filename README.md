@@ -31,11 +31,12 @@ You don't need Python installed to run the app.
 
 | Feature | Description |
 |---------|-------------|
-| **Visual Editor** | Manage gestures (swipe, pinch) and actions (`command`, `sendkey`) easily. |
+| **Visual Editor** | Manage gestures (swipe, pinch, rotate, hold) and static actions (taps, keypresses) visually. |
+| **Full Plugins Support** | Native UI for all official plugins (`wmctrl`, `sendkey`, `appmatcher`, `tap`, `keypress`). |
 | **Advanced Lifecycle** | Configure precise `begin`, `update`, and `end` events for continuous gestures. |
 | **Multi-document YAML** | Support for advanced configurations like Appmatcher (app-specific contexts). |
 | **Systemd Integration** | Monitor and restart the `fusuma.service` daemon directly from the UI. |
-| **Plugin Manager** | Install Fusuma plugins (like `sendkey` or `appmatcher`) with a single click. |
+| **Plugin Manager** | Install, configure, and uninstall Fusuma plugins with a single click. |
 | **I18n Localization** | Fully translated into English (`en`), Spanish (`es`), and Japanese (`ja`). |
 | **Desktop Integration** | Generate a `.desktop` shortcut instantly to launch from your system menu. |
 
