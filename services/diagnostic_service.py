@@ -109,11 +109,20 @@ fi
 
         script_content = f"""#!/bin/bash
 set -e
-echo "Instalando dependencias base..."
-{pkg_cmd}
 
-echo "Instalando gema de Fusuma..."
-gem install fusuma
+if ! command -v ruby &> /dev/null || ! command -v xdotool &> /dev/null; then
+    echo "Instalando dependencias base..."
+    {pkg_cmd}
+else
+    echo "Dependencias base ya instaladas, omitiendo."
+fi
+
+if ! command -v fusuma &> /dev/null; then
+    echo "Instalando gema de Fusuma..."
+    gem install fusuma
+else
+    echo "Fusuma ya instalado, omitiendo."
+fi
 
 {udev_cmd}
 
