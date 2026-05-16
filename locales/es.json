@@ -104,5 +104,18 @@
   "plugin_uninstall": "Desinstalar",
   "plugin_uninstalling": "Desinstalando...",
   "msg_plugin_uninstalled": "El plugin '{plugin}' ha sido desinstalado correctamente.",
-  "msg_plugin_uninstall_err": "Error al intentar desinstalar el plugin '{plugin}'."
+  "msg_plugin_uninstall_err": "Error al intentar desinstalar el plugin '{plugin}'.",
+  "action_window": "Ventana (wmctrl)",
+  "win_name": "Ventana:",
+  "win_action": "Acción:",
+  "win_focus": "Enfocar",
+  "win_close": "Cerrar",
+  "win_maximize": "Maximizar",
+  "win_minimize": "Minimizar",
+  "tab_tap": "Toques",
+  "tab_keypress": "Teclado",
+  "add_keypress": "Añadir Tecla",
+  "del_keypress": "Eliminar",
+  "prompt_keypress_title": "Añadir Tecla",
+  "prompt_keypress_msg": "Ingresá el nombre de la tecla (ej. CAPSLOCK, LEFTMETA):"
 }

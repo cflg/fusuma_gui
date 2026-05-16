@@ -37,7 +37,8 @@ class PhaseAction(QWidget):
             t("cmd_vol_down"),
             t("cmd_play"),
             t("cmd_next"),
-            t("cmd_prev")
+            t("cmd_prev"),
+            t("action_window")
         ])
         
         self.stacked = QStackedWidget()
@@ -48,8 +49,20 @@ class PhaseAction(QWidget):
         self.spin_vol.setRange(1, 100)
         self.spin_vol.setSuffix(" %")
         
+        self.win_widget = QWidget()
+        win_layout = QHBoxLayout(self.win_widget)
+        win_layout.setContentsMargins(0,0,0,0)
+        self.line_win_name = QLineEdit()
+        self.combo_win_action = QComboBox()
+        self.combo_win_action.addItems([t("win_focus"), t("win_close"), t("win_maximize"), t("win_minimize")])
+        win_layout.addWidget(QLabel(t("win_name")))
+        win_layout.addWidget(self.line_win_name, stretch=1)
+        win_layout.addWidget(QLabel(t("win_action")))
+        win_layout.addWidget(self.combo_win_action, stretch=1)
+        
         self.stacked.addWidget(self.line_cmd)
         self.stacked.addWidget(self.spin_vol)
+        self.stacked.addWidget(self.win_widget)
         
         layout.addWidget(QLabel(t("action")))
         layout.addWidget(self.combo, stretch=1)
@@ -61,6 +74,8 @@ class PhaseAction(QWidget):
         text = self.combo.currentText()
         if t("cmd_vol_up") in text or t("cmd_vol_down") in text:
             self.stacked.setCurrentIndex(1)
+        elif t("action_window") in text:
+            self.stacked.setCurrentIndex(2)
         else:
             self.stacked.setCurrentIndex(0)
             self.line_cmd.setEnabled(t("cmd_custom") in text or t("cmd_sendkey") in text)
@@ -97,6 +112,16 @@ class PhaseAction(QWidget):
         elif cmd == "playerctl play-pause": self.combo.setCurrentText(t("cmd_play"))
         elif cmd == "playerctl next": self.combo.setCurrentText(t("cmd_next"))
         elif cmd == "playerctl previous": self.combo.setCurrentText(t("cmd_prev"))
+        elif 'window' in data:
+            self.combo.setCurrentText(t("action_window"))
+            win_data = data['window']
+            if isinstance(win_data, dict):
+                self.line_win_name.setText(win_data.get('name', ''))
+                act = win_data.get('action', '')
+                if act == 'focus': self.combo_win_action.setCurrentText(t("win_focus"))
+                elif act == 'close': self.combo_win_action.setCurrentText(t("win_close"))
+                elif act == 'maximize': self.combo_win_action.setCurrentText(t("win_maximize"))
+                elif act == 'minimize': self.combo_win_action.setCurrentText(t("win_minimize"))
         elif cmd:
             self.combo.setCurrentText(t("cmd_custom"))
             self.line_cmd.setText(cmd)
@@ -106,6 +131,17 @@ class PhaseAction(QWidget):
             
     def get_data(self):
         text = self.combo.currentText()
+        
+        if text == t("action_window"):
+            name = self.line_win_name.text().strip()
+            if not name: return None
+            act_txt = self.combo_win_action.currentText()
+            act_val = "focus"
+            if act_txt == t("win_close"): act_val = "close"
+            elif act_txt == t("win_maximize"): act_val = "maximize"
+            elif act_txt == t("win_minimize"): act_val = "minimize"
+            return {'window': {'name': name, 'action': act_val}}
+            
         is_sendkey = False
         
         if text == t("cmd_vol_up"):
@@ -232,7 +268,9 @@ class FusumaEditor(QMainWindow):
         self.ui_map = {
             2: {'swipe': {}, 'pinch': {}, 'rotate': {}, 'hold': None},
             3: {'swipe': {}, 'pinch': {}, 'rotate': {}, 'hold': None},
-            4: {'swipe': {}, 'pinch': {}, 'rotate': {}, 'hold': None}
+            4: {'swipe': {}, 'pinch': {}, 'rotate': {}, 'hold': None},
+            'tap': {1: None, 2: None, 3: None, 4: None},
+            'keypress': {} # managed dynamically
         }
 
         self.init_ui()
@@ -352,6 +390,8 @@ class FusumaEditor(QMainWindow):
             scroll.setWidget(scroll_content)
             self.tabs.addTab(scroll, t("tab_gestures", fingers=fingers))
 
+        self.tabs.addTab(self.create_tap_tab(), t("tab_tap"))
+        self.tabs.addTab(self.create_keypress_tab(), t("tab_keypress"))
         self.tabs.addTab(self.create_global_settings_tab(), t("tab_global"))
         self.tabs.addTab(self.create_plugins_tab(), t("tab_plugins"))
         self.tabs.addTab(self.create_systemd_tab(), t("tab_systemd"))
@@ -368,6 +408,72 @@ class FusumaEditor(QMainWindow):
         btn_layout.addWidget(btn_reload)
         btn_layout.addWidget(btn_save)
         main_layout.addLayout(btn_layout)
+
+    def create_tap_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll_content = QWidget()
+        scroll_layout = QVBoxLayout(scroll_content)
+        
+        for fingers in [1, 2, 3, 4]:
+            group = QGroupBox(t("tab_gestures", fingers=fingers))
+            group_layout = QVBoxLayout(group)
+            widget = ActionWidget(f"Tap")
+            self.ui_map['tap'][fingers] = widget
+            group_layout.addWidget(widget)
+            scroll_layout.addWidget(group)
+            
+        scroll_layout.addStretch()
+        scroll.setWidget(scroll_content)
+        layout.addWidget(scroll)
+        return tab
+
+    def create_keypress_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        
+        btn_add = QPushButton(t("add_keypress"))
+        btn_add.setStyleSheet("background-color: #27ae60; color: white; padding: 5px;")
+        btn_add.clicked.connect(self.add_keypress_widget)
+        layout.addWidget(btn_add)
+        
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        self.keypress_scroll_content = QWidget()
+        self.keypress_layout = QVBoxLayout(self.keypress_scroll_content)
+        self.keypress_layout.addStretch()
+        
+        scroll.setWidget(self.keypress_scroll_content)
+        layout.addWidget(scroll)
+        return tab
+
+    def add_keypress_widget(self, key_name=None, data=None):
+        if not key_name:
+            key_name, ok = QInputDialog.getText(self, t("prompt_keypress_title"), t("prompt_keypress_msg"))
+            if not ok or not key_name.strip(): return
+            key_name = key_name.strip().upper()
+            
+        group = QGroupBox(key_name)
+        group_layout = QHBoxLayout(group)
+        
+        widget = ActionWidget(key_name)
+        if data:
+            widget.phase_default.load_data(data)
+            widget.phase_begin.load_data(data.get('begin', {}))
+            widget.phase_update.load_data(data.get('update', {}))
+            
+        btn_del = QPushButton(t("del_keypress"))
+        btn_del.setStyleSheet("background-color: #c0392b; color: white;")
+        btn_del.clicked.connect(group.deleteLater)
+        
+        group_layout.addWidget(widget, stretch=1)
+        group_layout.addWidget(btn_del)
+        
+        # Insert before the stretch
+        self.keypress_layout.insertWidget(self.keypress_layout.count() - 1, group)
+        self.ui_map['keypress'][group] = (key_name, widget)
 
     def create_global_settings_tab(self):
         tab = QWidget()
@@ -667,7 +773,7 @@ Categories=Settings;HardwareSettings;
                 if 'plugin' in doc and 'inputs' in doc['plugin'] and 'libinput_command_input' in doc['plugin']['inputs']:
                     doc['plugin']['inputs']['libinput_command_input'].pop('device', None)
 
-        for key in ['swipe', 'pinch', 'rotate', 'hold']:
+        for key in ['swipe', 'pinch', 'rotate', 'hold', 'tap', 'keypress']:
             if key not in doc: doc[key] = {}
 
         for fingers in [2, 3, 4]:
@@ -705,7 +811,22 @@ Categories=Settings;HardwareSettings;
             elif fingers in doc['hold']:
                 del doc['hold'][fingers]
 
-        for key in ['swipe', 'pinch', 'rotate', 'hold']:
+        for fingers in [1, 2, 3, 4]:
+            tap_data = self.ui_map['tap'][fingers].get_data()
+            if tap_data: doc['tap'][fingers] = tap_data
+            elif fingers in doc['tap']: del doc['tap'][fingers]
+
+        doc['keypress'] = {}
+        for i in range(self.keypress_layout.count() - 1):
+            item = self.keypress_layout.itemAt(i)
+            if item and item.widget():
+                group = item.widget()
+                if group in self.ui_map['keypress']:
+                    key_name, widget = self.ui_map['keypress'][group]
+                    data = widget.get_data()
+                    if data: doc['keypress'][key_name] = data
+
+        for key in ['swipe', 'pinch', 'rotate', 'hold', 'tap', 'keypress']:
             if not doc.get(key): doc.pop(key, None)
 
     def load_memory_to_ui(self):
@@ -726,6 +847,8 @@ Categories=Settings;HardwareSettings;
         pinches = doc.get('pinch', {})
         rotates = doc.get('rotate', {})
         holds = doc.get('hold', {})
+        taps = doc.get('tap', {})
+        keypresses = doc.get('keypress', {})
 
         for fingers in [2, 3, 4]:
             if fingers in [3, 4]:
@@ -743,6 +866,20 @@ Categories=Settings;HardwareSettings;
 
             widget_hold = self.ui_map[fingers]['hold']
             widget_hold.load_data(holds.get(fingers, {}))
+
+        for fingers in [1, 2, 3, 4]:
+            self.ui_map['tap'][fingers].load_data(taps.get(fingers, {}))
+
+        for i in reversed(range(self.keypress_layout.count() - 1)):
+            item = self.keypress_layout.itemAt(i)
+            if item and item.widget():
+                w = item.widget()
+                self.keypress_layout.removeWidget(w)
+                w.deleteLater()
+        self.ui_map['keypress'].clear()
+
+        for key_name, data in keypresses.items():
+            self.add_keypress_widget(key_name, data)
 
     def generate_systemd_service(self):
         exec_path = self.line_exec_path.text().strip()

@@ -104,5 +104,18 @@
   "plugin_uninstall": "アンインストール",
   "plugin_uninstalling": "アンインストール中...",
   "msg_plugin_uninstalled": "プラグイン '{plugin}' が正常にアンインストールされました。",
-  "msg_plugin_uninstall_err": "プラグイン '{plugin}' のアンインストール中にエラーが発生しました。"
+  "msg_plugin_uninstall_err": "プラグイン '{plugin}' のアンインストール中にエラーが発生しました。",
+  "action_window": "ウィンドウ (wmctrl)",
+  "win_name": "ウィンドウ:",
+  "win_action": "アクション:",
+  "win_focus": "フォーカス",
+  "win_close": "閉じる",
+  "win_maximize": "最大化",
+  "win_minimize": "最小化",
+  "tab_tap": "タップ",
+  "tab_keypress": "キーボード",
+  "add_keypress": "キーを追加",
+  "del_keypress": "削除",
+  "prompt_keypress_title": "キーを追加",
+  "prompt_keypress_msg": "キー名を入力してください（例：CAPSLOCK、LEFTMETA）："
 }

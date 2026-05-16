@@ -104,5 +104,18 @@
   "plugin_uninstall": "Uninstall",
   "plugin_uninstalling": "Uninstalling...",
   "msg_plugin_uninstalled": "The plugin '{plugin}' has been uninstalled successfully.",
-  "msg_plugin_uninstall_err": "Error while trying to uninstall the plugin '{plugin}'."
+  "msg_plugin_uninstall_err": "Error while trying to uninstall the plugin '{plugin}'.",
+  "action_window": "Window (wmctrl)",
+  "win_name": "Window:",
+  "win_action": "Action:",
+  "win_focus": "Focus",
+  "win_close": "Close",
+  "win_maximize": "Maximize",
+  "win_minimize": "Minimize",
+  "tab_tap": "Taps",
+  "tab_keypress": "Keyboard",
+  "add_keypress": "Add Key",
+  "del_keypress": "Delete",
+  "prompt_keypress_title": "Add Key",
+  "prompt_keypress_msg": "Enter key name (e.g. CAPSLOCK, LEFTMETA):"
 }
