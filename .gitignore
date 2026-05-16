@@ -36,6 +36,7 @@ Thumbs.db
 /.qmake.stash
 **/.qmlls.ini
 TODO.md
+PLUGINS_GUIDE.md
 .engram/*
 
 # qtcreator generated files

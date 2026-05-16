@@ -39,6 +39,7 @@ You don't need Python installed to run the app.
 | **Plugin Manager** | Install, configure, and uninstall Fusuma plugins with a single click. |
 | **I18n Localization** | Fully translated into English (`en`), Spanish (`es`), and Japanese (`ja`). |
 | **Desktop Integration** | Generate a `.desktop` shortcut instantly to launch from your system menu. |
+| **Udev Security Hardening** | Zero-keylogging architecture. Protects input devices by automatically applying granular `uaccess` rules instead of relying on the vulnerable global `input` group. |
 
 ## Documentation & Architecture
 
@@ -65,7 +66,8 @@ The resulting binary will be placed in `dist/fusuma-config`.
 
 ## Troubleshooting
 
-- **Touchpad gestures not working:** Fusuma requires your user to be part of the `input` group. The built-in bootstrap installer will do this for you, but **you must restart your computer** for the group permissions to take effect in modern Wayland/X11 compositors.
+- **Touchpad gestures not working:** Fusuma requires specific permissions to read your touchpad hardware. The built-in diagnostics tool will automatically detect your touchpad (parsing `/proc/bus/input/devices`) and offer to apply a secure Udev rule (`TAG+="uaccess"`) using `pkexec`.
+- **Keyboard/Keylogging Warnings:** If the app warns you that you are in the `input` group, it means your system is exposed to keyloggers. Let the Fusuma Config app apply the security patch to automatically generate the Udev rule and remove you from this dangerous group. **You must restart your computer** after applying the patch.
 - **Service not starting:** Check the "Autostart" tab within the app to read the `systemctl` logs and verify if the `fusuma` gem is available in your PATH.
 
 ## Contributing

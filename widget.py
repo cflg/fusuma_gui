@@ -269,8 +269,7 @@ class FusumaEditor(QMainWindow):
             2: {'swipe': {}, 'pinch': {}, 'rotate': {}, 'hold': None},
             3: {'swipe': {}, 'pinch': {}, 'rotate': {}, 'hold': None},
             4: {'swipe': {}, 'pinch': {}, 'rotate': {}, 'hold': None},
-            'tap': {1: None, 2: None, 3: None, 4: None},
-            'keypress': {} # managed dynamically
+            'tap': {1: None, 2: None, 3: None, 4: None}
         }
 
         self.init_ui()
@@ -283,16 +282,24 @@ class FusumaEditor(QMainWindow):
         self.timer.start(2000)
 
     def run_startup_checks(self):
-        if not self.diagnostic_service.is_fusuma_installed():
-            reply = QMessageBox.question(self, t("installer_title"), t("installer_prompt"),
+        errors, warnings = self.diagnostic_service.run_diagnostics()
+        
+        if errors or warnings:
+            msg_parts = []
+            if errors:
+                msg_parts.append("<b>Errores Críticos:</b>")
+                msg_parts.extend([f"- {t(e)}" for e in errors])
+            if warnings:
+                msg_parts.append("<br><b>Advertencias de Seguridad:</b>")
+                msg_parts.extend([f"- {t(w)}" for w in warnings])
+                
+            msg_parts.append(f"<br>{t('prompt_fix_security')}")
+            full_msg = "<br>".join(msg_parts)
+            
+            reply = QMessageBox.question(self, t("startup_diag_title"), full_msg,
                                          QMessageBox.Yes | QMessageBox.No)
             if reply == QMessageBox.Yes:
                 self.run_installer()
-
-        errors = self.diagnostic_service.run_diagnostics()
-        if errors:
-            msg = "\n".join([f"- {e}" for e in errors])
-            QMessageBox.warning(self, t("startup_diag_title"), t("startup_diag_msg", errors=msg))
 
     def run_installer(self):
         QMessageBox.information(self, t("installer_title"), t("installer_wait"))
@@ -391,7 +398,6 @@ class FusumaEditor(QMainWindow):
             self.tabs.addTab(scroll, t("tab_gestures", fingers=fingers))
 
         self.tabs.addTab(self.create_tap_tab(), t("tab_tap"))
-        self.tabs.addTab(self.create_keypress_tab(), t("tab_keypress"))
         self.tabs.addTab(self.create_global_settings_tab(), t("tab_global"))
         self.tabs.addTab(self.create_plugins_tab(), t("tab_plugins"))
         self.tabs.addTab(self.create_systemd_tab(), t("tab_systemd"))
@@ -430,50 +436,7 @@ class FusumaEditor(QMainWindow):
         layout.addWidget(scroll)
         return tab
 
-    def create_keypress_tab(self):
-        tab = QWidget()
-        layout = QVBoxLayout(tab)
-        
-        btn_add = QPushButton(t("add_keypress"))
-        btn_add.setStyleSheet("background-color: #27ae60; color: white; padding: 5px;")
-        btn_add.clicked.connect(self.add_keypress_widget)
-        layout.addWidget(btn_add)
-        
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        self.keypress_scroll_content = QWidget()
-        self.keypress_layout = QVBoxLayout(self.keypress_scroll_content)
-        self.keypress_layout.addStretch()
-        
-        scroll.setWidget(self.keypress_scroll_content)
-        layout.addWidget(scroll)
-        return tab
 
-    def add_keypress_widget(self, key_name=None, data=None):
-        if not key_name:
-            key_name, ok = QInputDialog.getText(self, t("prompt_keypress_title"), t("prompt_keypress_msg"))
-            if not ok or not key_name.strip(): return
-            key_name = key_name.strip().upper()
-            
-        group = QGroupBox(key_name)
-        group_layout = QHBoxLayout(group)
-        
-        widget = ActionWidget(key_name)
-        if data:
-            widget.phase_default.load_data(data)
-            widget.phase_begin.load_data(data.get('begin', {}))
-            widget.phase_update.load_data(data.get('update', {}))
-            
-        btn_del = QPushButton(t("del_keypress"))
-        btn_del.setStyleSheet("background-color: #c0392b; color: white;")
-        btn_del.clicked.connect(group.deleteLater)
-        
-        group_layout.addWidget(widget, stretch=1)
-        group_layout.addWidget(btn_del)
-        
-        # Insert before the stretch
-        self.keypress_layout.insertWidget(self.keypress_layout.count() - 1, group)
-        self.ui_map['keypress'][group] = (key_name, widget)
 
     def create_global_settings_tab(self):
         tab = QWidget()
@@ -538,7 +501,6 @@ class FusumaEditor(QMainWindow):
             ("fusuma-plugin-appmatcher", "Permite gestos diferentes dependiendo de la aplicación que tengas en pantalla."),
             ("fusuma-plugin-sendkey", "Mejor rendimiento y menor latencia para enviar atajos de teclado (especialmente útil en Wayland)."),
             ("fusuma-plugin-wmctrl", "Integración con gestores de ventanas X11 para enfocar o mover ventanas."),
-            ("fusuma-plugin-keypress", "Lanza comandos al presionar una tecla física específica."),
             ("fusuma-plugin-tap", "Habilita gestos avanzados para toques de pantalla (taps) en lugar de deslizamientos.")
         ]
         
@@ -773,7 +735,7 @@ Categories=Settings;HardwareSettings;
                 if 'plugin' in doc and 'inputs' in doc['plugin'] and 'libinput_command_input' in doc['plugin']['inputs']:
                     doc['plugin']['inputs']['libinput_command_input'].pop('device', None)
 
-        for key in ['swipe', 'pinch', 'rotate', 'hold', 'tap', 'keypress']:
+        for key in ['swipe', 'pinch', 'rotate', 'hold', 'tap']:
             if key not in doc: doc[key] = {}
 
         for fingers in [2, 3, 4]:
@@ -816,17 +778,7 @@ Categories=Settings;HardwareSettings;
             if tap_data: doc['tap'][fingers] = tap_data
             elif fingers in doc['tap']: del doc['tap'][fingers]
 
-        doc['keypress'] = {}
-        for i in range(self.keypress_layout.count() - 1):
-            item = self.keypress_layout.itemAt(i)
-            if item and item.widget():
-                group = item.widget()
-                if group in self.ui_map['keypress']:
-                    key_name, widget = self.ui_map['keypress'][group]
-                    data = widget.get_data()
-                    if data: doc['keypress'][key_name] = data
-
-        for key in ['swipe', 'pinch', 'rotate', 'hold', 'tap', 'keypress']:
+        for key in ['swipe', 'pinch', 'rotate', 'hold', 'tap']:
             if not doc.get(key): doc.pop(key, None)
 
     def load_memory_to_ui(self):
@@ -848,7 +800,6 @@ Categories=Settings;HardwareSettings;
         rotates = doc.get('rotate', {})
         holds = doc.get('hold', {})
         taps = doc.get('tap', {})
-        keypresses = doc.get('keypress', {})
 
         for fingers in [2, 3, 4]:
             if fingers in [3, 4]:
@@ -870,16 +821,7 @@ Categories=Settings;HardwareSettings;
         for fingers in [1, 2, 3, 4]:
             self.ui_map['tap'][fingers].load_data(taps.get(fingers, {}))
 
-        for i in reversed(range(self.keypress_layout.count() - 1)):
-            item = self.keypress_layout.itemAt(i)
-            if item and item.widget():
-                w = item.widget()
-                self.keypress_layout.removeWidget(w)
-                w.deleteLater()
-        self.ui_map['keypress'].clear()
 
-        for key_name, data in keypresses.items():
-            self.add_keypress_widget(key_name, data)
 
     def generate_systemd_service(self):
         exec_path = self.line_exec_path.text().strip()

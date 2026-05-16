@@ -12,20 +12,42 @@ class DiagnosticService:
 
     def run_diagnostics(self):
         errors = []
+        warnings = []
+        
         if not self.is_fusuma_installed():
-            errors.append("Fusuma no está instalado o no está en tu PATH.")
+            errors.append("fusuma_missing")
             
-        if not self._check_group():
-            errors.append("Tu usuario no pertenece al grupo 'input'. Los gestos no funcionarán sin permisos sudo.")
+        rule_exists = os.path.exists("/etc/udev/rules.d/99-fusuma-touchpad.rules")
+        if not rule_exists:
+            errors.append("udev_missing")
             
-        return errors
+        if self._check_group():
+            warnings.append("input_group_warning")
+            
+        return errors, warnings
 
     def _check_group(self):
         try:
             groups = subprocess.check_output("groups", shell=True).decode('utf-8')
-            return "input" in groups
+            return "input" in groups.split()
         except Exception:
             return False
+
+    def detect_touchpad_name(self):
+        try:
+            with open("/proc/bus/input/devices", "r") as f:
+                content = f.read()
+            
+            blocks = content.split("\n\n")
+            for block in blocks:
+                if "Touchpad" in block or "Synaptics" in block or "Elan" in block or "Alps" in block:
+                    for line in block.split('\n'):
+                        if line.startswith('N: Name='):
+                            name = line.split('=')[1].strip('"')
+                            return name
+        except Exception:
+            pass
+        return None
 
     def install_fusuma_system(self):
         pkg_cmd = ""
@@ -41,7 +63,29 @@ class DiagnosticService:
             return False, "No se detectó un gestor de paquetes soportado (apt, pacman, dnf, zypper)."
 
         user = os.environ.get("USER", "")
+        touchpad_name = self.detect_touchpad_name()
         
+        # Build udev rule string
+        udev_cmd = ""
+        if touchpad_name:
+            udev_rule = f'KERNEL=="event[0-9]*", SUBSYSTEM=="input", ATTRS{{name}}=="{touchpad_name}", TAG+="uaccess"'
+            udev_cmd = f"""
+echo "Configurando regla segura Udev para el Touchpad '{touchpad_name}'..."
+echo '{udev_rule}' > /etc/udev/rules.d/99-fusuma-touchpad.rules
+udevadm control --reload-rules && udevadm trigger
+"""
+        else:
+            udev_cmd = "echo 'No se detectó un Touchpad automáticamente. Se requiere configuración manual.'"
+
+        group_cmd = ""
+        if user:
+            group_cmd = f"""
+if id -nG "{user}" | grep -qw "input"; then
+    echo "Eliminando al usuario {user} del grupo inseguro 'input'..."
+    gpasswd -d "{user}" input || true
+fi
+"""
+
         script_content = f"""#!/bin/bash
 set -e
 echo "Instalando dependencias base..."
@@ -50,12 +94,11 @@ echo "Instalando dependencias base..."
 echo "Instalando gema de Fusuma..."
 gem install fusuma
 
-if [ -n "{user}" ]; then
-    echo "Agregando usuario {user} al grupo input..."
-    usermod -aG input "{user}" || true
-fi
+{udev_cmd}
 
-echo "Instalación completada exitosamente."
+{group_cmd}
+
+echo "Instalación y bastionado completados exitosamente."
 """
         try:
             fd, temp_path = tempfile.mkstemp(suffix=".sh")
