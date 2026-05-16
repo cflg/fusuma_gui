@@ -92,5 +92,13 @@
   "msg_save_info": "Los cambios se guardaron en el archivo YAML.\n\nSi el servicio Systemd está corriendo, reinicialo desde la pestaña 'Autostart' para aplicar los nuevos gestos.",
   "msg_save_err": "Error al guardar",
   "msg_lang_title": "Reinicio Requerido",
-  "msg_lang_text": "El idioma se cambió a '{lang}'. La aplicación se cerrará para aplicar los cambios. Por favor, vuelvela a abrir."
+  "msg_lang_text": "El idioma se cambió a '{lang}'. La aplicación se cerrará para aplicar los cambios. Por favor, vuelvela a abrir.",
+  "installer_title": "Instalar Fusuma",
+  "installer_prompt": "Fusuma no está instalado en este sistema.\n\nPara que esta aplicación funcione, es necesario instalar Ruby, xdotool, libinput-tools y la gema de Fusuma.\n\n¿Deseas instalar Fusuma automáticamente ahora? (Se pedirán permisos de administrador)",
+  "installer_wait": "El proceso de instalación comenzará ahora. Por favor, ingresá tu contraseña si se te solicita y aguardá unos momentos...",
+  "installer_running": "Instalando Fusuma y dependencias...",
+  "installer_success_title": "Instalación Exitosa",
+  "installer_success_msg": "¡Fusuma se instaló correctamente!\n\nIMPORTANTE: El sistema te agregó al grupo 'input' para leer el touchpad. Es OBLIGATORIO que REINICIES LA COMPUTADORA para que estos permisos tengan efecto.\n\nLa aplicación se cerrará ahora.",
+  "installer_error_title": "Error de Instalación",
+  "installer_error_msg": "Hubo un error durante la instalación:\n\n{err}"
 }

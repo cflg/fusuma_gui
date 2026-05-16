@@ -236,10 +236,28 @@ class FusumaEditor(QMainWindow):
         self.timer.start(2000)
 
     def run_startup_checks(self):
+        if not self.diagnostic_service.is_fusuma_installed():
+            reply = QMessageBox.question(self, t("installer_title"), t("installer_prompt"),
+                                         QMessageBox.Yes | QMessageBox.No)
+            if reply == QMessageBox.Yes:
+                self.run_installer()
+
         errors = self.diagnostic_service.run_diagnostics()
         if errors:
             msg = "\n".join([f"- {e}" for e in errors])
             QMessageBox.warning(self, t("startup_diag_title"), t("startup_diag_msg", errors=msg))
+
+    def run_installer(self):
+        QMessageBox.information(self, t("installer_title"), t("installer_wait"))
+        self.statusBar().showMessage(t("installer_running"))
+        QApplication.processEvents()
+        
+        success, output = self.diagnostic_service.install_fusuma_system()
+        if success:
+            QMessageBox.information(self, t("installer_success_title"), t("installer_success_msg"))
+            QApplication.quit()
+        else:
+            QMessageBox.critical(self, t("installer_error_title"), t("installer_error_msg", err=output))
 
     def update_systemd_status(self):
         if not hasattr(self, 'lbl_status'): return
