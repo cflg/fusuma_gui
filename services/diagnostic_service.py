@@ -70,6 +70,33 @@ class DiagnosticService:
             pass
         return None
 
+    def detect_touchpad_event_node(self):
+        try:
+            with open("/proc/bus/input/devices", "r") as f:
+                content = f.read()
+            
+            blocks = content.split("\n\n")
+            
+            def extract_event(block):
+                for line in block.split('\n'):
+                    if line.startswith('H: Handlers='):
+                        for handler in line.split('=')[1].split():
+                            if handler.startswith('event'):
+                                return f"/dev/input/{handler}"
+                return None
+            
+            for block in blocks:
+                if "Touchpad" in block or "touchpad" in block.lower():
+                    return extract_event(block)
+                    
+            for block in blocks:
+                if "Synaptics" in block or "Elan" in block or "Alps" in block:
+                    if "TrackPoint" not in block:
+                        return extract_event(block)
+        except Exception:
+            pass
+        return None
+
     def install_fusuma_system(self):
         pkg_cmd = ""
         if shutil.which("apt-get"):
@@ -95,6 +122,9 @@ echo "Configurando regla segura Udev para el Touchpad '{touchpad_name}'..."
 echo '{udev_rule}' > /etc/udev/rules.d/99-fusuma-touchpad.rules
 udevadm control --reload-rules && udevadm trigger
 """
+            event_node = self.detect_touchpad_event_node()
+            if event_node and user:
+                udev_cmd += f'setfacl -m u:"{user}":rw {event_node} || true\n'
         else:
             udev_cmd = "echo 'No se detectó un Touchpad automáticamente. Se requiere configuración manual.'"
 
