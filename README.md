@@ -2,7 +2,7 @@
 
 Fusuma Config is a highly polished, native desktop application for Linux that provides a visual interface for managing [Fusuma](https://github.com/iberianpig/fusuma) touchpad gestures. No more writing complex YAML by hand—manage your swipes, pinches, multi-document contexts, and systemd services directly from a modern UI.
 
-![Fusuma Logo](assets/fusuma.png)
+![Fusuma Logo](assets/fusuma-banner.gif)
 
 ## Quick Start
 
