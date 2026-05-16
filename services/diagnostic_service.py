@@ -17,8 +17,20 @@ class DiagnosticService:
         if not self.is_fusuma_installed():
             errors.append("fusuma_missing")
             
-        rule_exists = os.path.exists("/etc/udev/rules.d/99-fusuma-touchpad.rules")
-        if not rule_exists:
+        rule_path = "/etc/udev/rules.d/99-fusuma-touchpad.rules"
+        touchpad_name = self.detect_touchpad_name()
+        
+        rule_ok = False
+        if os.path.exists(rule_path) and touchpad_name:
+            try:
+                with open(rule_path, "r") as f:
+                    content = f.read()
+                if touchpad_name in content:
+                    rule_ok = True
+            except Exception:
+                pass
+                
+        if not rule_ok:
             errors.append("udev_missing")
             
         if self._check_group():
@@ -39,12 +51,21 @@ class DiagnosticService:
                 content = f.read()
             
             blocks = content.split("\n\n")
+            
+            # Pasada 1: Buscar explícitamente "Touchpad"
             for block in blocks:
-                if "Touchpad" in block or "Synaptics" in block or "Elan" in block or "Alps" in block:
+                if "Touchpad" in block or "touchpad" in block.lower():
                     for line in block.split('\n'):
                         if line.startswith('N: Name='):
-                            name = line.split('=')[1].strip('"')
-                            return name
+                            return line.split('=')[1].strip('"')
+            
+            # Pasada 2: Buscar fabricantes pero ignorando TrackPoints
+            for block in blocks:
+                if "Synaptics" in block or "Elan" in block or "Alps" in block:
+                    if "TrackPoint" not in block:
+                        for line in block.split('\n'):
+                            if line.startswith('N: Name='):
+                                return line.split('=')[1].strip('"')
         except Exception:
             pass
         return None
