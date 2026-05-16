@@ -13,16 +13,12 @@ from PySide6.QtCore import Qt, QTimer
 
 from services.diagnostic_service import DiagnosticService
 
-class ActionWidget(QFrame):
-    def __init__(self, name_label):
+class PhaseAction(QWidget):
+    def __init__(self):
         super().__init__()
-        self.setFrameShape(QFrame.StyledPanel)
-        self.setFrameShadow(QFrame.Raised)
-
-        layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(f"<b>{name_label}</b>"))
-
-        action_layout = QHBoxLayout()
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        
         self.combo = QComboBox()
         self.combo.addItems([
             "Comando Personalizado (xdotool)",
@@ -33,43 +29,24 @@ class ActionWidget(QFrame):
             "Canción Siguiente",
             "Canción Anterior"
         ])
-
+        
         self.stacked = QStackedWidget()
-
         self.line_cmd = QLineEdit()
         self.line_cmd.setPlaceholderText("Ej: xdotool key super")
-
+        
         self.spin_vol = QSpinBox()
         self.spin_vol.setRange(1, 100)
         self.spin_vol.setSuffix(" %")
-
+        
         self.stacked.addWidget(self.line_cmd)
         self.stacked.addWidget(self.spin_vol)
-
-        action_layout.addWidget(QLabel("Acción:"))
-        action_layout.addWidget(self.combo, stretch=1)
-        action_layout.addWidget(self.stacked, stretch=2)
-        layout.addLayout(action_layout)
-
-        param_layout = QHBoxLayout()
-        self.spin_interval = QDoubleSpinBox()
-        self.spin_interval.setSingleStep(0.01)
-        self.spin_interval.setValue(0.02)
-
-        self.spin_thresh = QDoubleSpinBox()
-        self.spin_thresh.setSingleStep(0.1)
-        self.spin_thresh.setValue(0.3)
-
-        param_layout.addWidget(QLabel("Intervalo:"))
-        param_layout.addWidget(self.spin_interval)
-        param_layout.addSpacing(20)
-        param_layout.addWidget(QLabel("Sensibilidad:"))
-        param_layout.addWidget(self.spin_thresh)
-        param_layout.addStretch()
-        layout.addLayout(param_layout)
-
+        
+        layout.addWidget(QLabel("Acción:"))
+        layout.addWidget(self.combo, stretch=1)
+        layout.addWidget(self.stacked, stretch=2)
+        
         self.combo.currentIndexChanged.connect(self.on_combo_change)
-
+        
     def on_combo_change(self):
         text = self.combo.currentText()
         if "Volumen" in text:
@@ -82,18 +59,20 @@ class ActionWidget(QFrame):
                 self.line_cmd.setPlaceholderText("Ej: LEFTSHIFT+LEFTCTRL+T")
             else:
                 self.line_cmd.setPlaceholderText("Ej: xdotool key super")
-
+                
             if text == "Play / Pause": self.line_cmd.setText("playerctl play-pause")
             elif text == "Canción Siguiente": self.line_cmd.setText("playerctl next")
             elif text == "Canción Anterior": self.line_cmd.setText("playerctl previous")
-
+            
     def load_data(self, data):
-        if not data: data = {}
+        if not data: 
+            self.combo.setCurrentText("Comando Personalizado (xdotool)")
+            self.line_cmd.clear()
+            return
+            
         cmd = data.get('command', '')
         snd = data.get('sendkey', '')
-        self.spin_interval.setValue(float(data.get('interval', 0.02)))
-        self.spin_thresh.setValue(float(data.get('threshold', 0.3)))
-
+        
         if snd:
             self.combo.setCurrentText("Atajo Teclado (Sendkey/Wayland)")
             self.line_cmd.setText(snd)
@@ -114,7 +93,7 @@ class ActionWidget(QFrame):
         else:
             self.combo.setCurrentText("Comando Personalizado (xdotool)")
             self.line_cmd.clear()
-
+            
     def get_data(self):
         text = self.combo.currentText()
         is_sendkey = False
@@ -128,18 +107,100 @@ class ActionWidget(QFrame):
             is_sendkey = True
         else:
             cmd = self.line_cmd.text()
-
+            
         if not cmd.strip(): return None
+        
+        if is_sendkey:
+            return {'sendkey': cmd}
+        else:
+            return {'command': cmd}
 
+
+class ActionWidget(QFrame):
+    def __init__(self, name_label):
+        super().__init__()
+        self.setFrameShape(QFrame.StyledPanel)
+        self.setFrameShadow(QFrame.Raised)
+
+        layout = QVBoxLayout(self)
+        
+        header_layout = QHBoxLayout()
+        header_layout.addWidget(QLabel(f"<b>{name_label}</b>"))
+        header_layout.addStretch()
+        
+        header_layout.addWidget(QLabel("Configurar:"))
+        self.combo_phase = QComboBox()
+        self.combo_phase.addItems(["Al Finalizar (Por defecto)", "Al Iniciar (begin)", "Durante (update)"])
+        header_layout.addWidget(self.combo_phase)
+        
+        layout.addLayout(header_layout)
+        
+        self.phase_stack = QStackedWidget()
+        self.phase_default = PhaseAction()
+        self.phase_begin = PhaseAction()
+        self.phase_update = PhaseAction()
+        
+        self.phase_stack.addWidget(self.phase_default)
+        self.phase_stack.addWidget(self.phase_begin)
+        self.phase_stack.addWidget(self.phase_update)
+        layout.addWidget(self.phase_stack)
+        
+        self.combo_phase.currentIndexChanged.connect(self.phase_stack.setCurrentIndex)
+
+        param_layout = QHBoxLayout()
+        self.spin_interval = QDoubleSpinBox()
+        self.spin_interval.setSingleStep(0.01)
+        self.spin_interval.setValue(0.02)
+
+        self.spin_thresh = QDoubleSpinBox()
+        self.spin_thresh.setSingleStep(0.1)
+        self.spin_thresh.setValue(0.3)
+
+        param_layout.addWidget(QLabel("Intervalo:"))
+        param_layout.addWidget(self.spin_interval)
+        param_layout.addSpacing(20)
+        param_layout.addWidget(QLabel("Sensibilidad:"))
+        param_layout.addWidget(self.spin_thresh)
+        param_layout.addStretch()
+        layout.addLayout(param_layout)
+
+    def load_data(self, data):
+        if not data: data = {}
+        
+        self.spin_interval.setValue(float(data.get('interval', 0.02)))
+        self.spin_thresh.setValue(float(data.get('threshold', 0.3)))
+
+        # Load simple mode or 'end' phase
+        if 'command' in data or 'sendkey' in data:
+            self.phase_default.load_data(data)
+        elif 'end' in data:
+            self.phase_default.load_data(data['end'])
+        else:
+            self.phase_default.load_data({})
+            
+        self.phase_begin.load_data(data.get('begin', {}))
+        self.phase_update.load_data(data.get('update', {}))
+
+    def get_data(self):
         res = {
             'interval': round(self.spin_interval.value(), 3),
             'threshold': round(self.spin_thresh.value(), 3)
         }
         
-        if is_sendkey:
-            res['sendkey'] = cmd
+        p_def = self.phase_default.get_data()
+        p_beg = self.phase_begin.get_data()
+        p_upd = self.phase_update.get_data()
+        
+        if p_beg or p_upd:
+            if p_beg: res['begin'] = p_beg
+            if p_upd: res['update'] = p_upd
+            if p_def: res['end'] = p_def
         else:
-            res['command'] = cmd
+            if p_def:
+                res.update(p_def)
+                
+        if not p_def and not p_beg and not p_upd:
+            return None
             
         return res
 
