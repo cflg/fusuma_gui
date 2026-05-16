@@ -117,5 +117,7 @@
   "add_keypress": "Add Key",
   "del_keypress": "Delete",
   "prompt_keypress_title": "Add Key",
-  "prompt_keypress_msg": "Enter key name (e.g. CAPSLOCK, LEFTMETA):"
+  "prompt_keypress_msg": "Enter key name (e.g. CAPSLOCK, LEFTMETA):",
+  "shortcut_title": "Shortcut Created",
+  "shortcut_msg": "The shortcut was created in your system's Application Menu.\nYou can now search for 'Fusuma Config' in your launcher."
 }

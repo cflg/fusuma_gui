@@ -117,5 +117,7 @@
   "add_keypress": "Añadir Tecla",
   "del_keypress": "Eliminar",
   "prompt_keypress_title": "Añadir Tecla",
-  "prompt_keypress_msg": "Ingresá el nombre de la tecla (ej. CAPSLOCK, LEFTMETA):"
+  "prompt_keypress_msg": "Ingresá el nombre de la tecla (ej. CAPSLOCK, LEFTMETA):",
+  "shortcut_title": "Acceso Directo Creado",
+  "shortcut_msg": "El acceso directo fue creado en tu Menú de Aplicaciones del sistema.\nAhora podés buscar 'Fusuma Config' en tu lanzador."
 }

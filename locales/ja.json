@@ -117,5 +117,7 @@
   "add_keypress": "キーを追加",
   "del_keypress": "削除",
   "prompt_keypress_title": "キーを追加",
-  "prompt_keypress_msg": "キー名を入力してください（例：CAPSLOCK、LEFTMETA）："
+  "prompt_keypress_msg": "キー名を入力してください（例：CAPSLOCK、LEFTMETA）：",
+  "shortcut_title": "ショートカット作成完了",
+  "shortcut_msg": "ショートカットがシステムのアプリケーションメニューに作成されました。\nランチャーから「Fusuma Config」を検索できます。"
 }
