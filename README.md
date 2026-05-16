@@ -41,6 +41,19 @@ You don't need Python installed to run the app.
 | **Desktop Integration** | Generate a `.desktop` shortcut instantly to launch from your system menu. |
 | **Udev Security Hardening** | Zero-keylogging architecture. Protects input devices by automatically applying granular `uaccess` rules instead of relying on the vulnerable global `input` group. |
 
+## Screenshots
+
+<details>
+<summary>Click to view screenshots</summary>
+
+![Gestures](assets/screen-1.png)
+![Global Settings](assets/screen-2.png)
+![Plugins](assets/screen-3.png)
+![Systemd](assets/screen-4.png)
+![Context/AppMatcher](assets/screen-5.png)
+
+</details>
+
 ## Documentation & Architecture
 
 Fusuma Config is built with **Python 3** and **PySide6** following a strict, clean MVC architecture.
