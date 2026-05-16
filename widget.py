@@ -1,5 +1,6 @@
 import sys
 import re
+import os
 from pathlib import Path
 from services.config_service import FusumaConfigService
 from services.systemd_service import SystemdService
@@ -24,7 +25,8 @@ class ActionWidget(QFrame):
         action_layout = QHBoxLayout()
         self.combo = QComboBox()
         self.combo.addItems([
-            "Comando Personalizado",
+            "Comando Personalizado (xdotool)",
+            "Atajo Teclado (Sendkey/Wayland)",
             "Subir Volumen",
             "Bajar Volumen",
             "Play / Pause",
@@ -74,7 +76,12 @@ class ActionWidget(QFrame):
             self.stacked.setCurrentIndex(1)
         else:
             self.stacked.setCurrentIndex(0)
-            self.line_cmd.setEnabled(text == "Comando Personalizado")
+            self.line_cmd.setEnabled("Comando Personalizado" in text or "Sendkey" in text)
+            
+            if "Sendkey" in text:
+                self.line_cmd.setPlaceholderText("Ej: LEFTSHIFT+LEFTCTRL+T")
+            else:
+                self.line_cmd.setPlaceholderText("Ej: xdotool key super")
 
             if text == "Play / Pause": self.line_cmd.setText("playerctl play-pause")
             elif text == "Canción Siguiente": self.line_cmd.setText("playerctl next")
@@ -83,10 +90,14 @@ class ActionWidget(QFrame):
     def load_data(self, data):
         if not data: data = {}
         cmd = data.get('command', '')
+        snd = data.get('sendkey', '')
         self.spin_interval.setValue(float(data.get('interval', 0.02)))
         self.spin_thresh.setValue(float(data.get('threshold', 0.3)))
 
-        if 'wpctl set-volume' in cmd and '%+' in cmd:
+        if snd:
+            self.combo.setCurrentText("Atajo Teclado (Sendkey/Wayland)")
+            self.line_cmd.setText(snd)
+        elif 'wpctl set-volume' in cmd and '%+' in cmd:
             self.combo.setCurrentText("Subir Volumen")
             match = re.search(r'(\d+)%\+', cmd)
             if match: self.spin_vol.setValue(int(match.group(1)))
@@ -98,28 +109,39 @@ class ActionWidget(QFrame):
         elif cmd == "playerctl next": self.combo.setCurrentText("Canción Siguiente")
         elif cmd == "playerctl previous": self.combo.setCurrentText("Canción Anterior")
         elif cmd:
-            self.combo.setCurrentText("Comando Personalizado")
+            self.combo.setCurrentText("Comando Personalizado (xdotool)")
             self.line_cmd.setText(cmd)
         else:
-            self.combo.setCurrentText("Comando Personalizado")
+            self.combo.setCurrentText("Comando Personalizado (xdotool)")
             self.line_cmd.clear()
 
     def get_data(self):
         text = self.combo.currentText()
+        is_sendkey = False
+        
         if text == "Subir Volumen":
             cmd = f"wpctl set-volume @DEFAULT_AUDIO_SINK@ {self.spin_vol.value()}%+"
         elif text == "Bajar Volumen":
             cmd = f"wpctl set-volume @DEFAULT_AUDIO_SINK@ {self.spin_vol.value()}%-"
+        elif "Sendkey" in text:
+            cmd = self.line_cmd.text()
+            is_sendkey = True
         else:
             cmd = self.line_cmd.text()
 
         if not cmd.strip(): return None
 
-        return {
-            'command': cmd,
+        res = {
             'interval': round(self.spin_interval.value(), 3),
             'threshold': round(self.spin_thresh.value(), 3)
         }
+        
+        if is_sendkey:
+            res['sendkey'] = cmd
+        else:
+            res['command'] = cmd
+            
+        return res
 
 class FusumaEditor(QMainWindow):
     def __init__(self):
@@ -289,8 +311,17 @@ class FusumaEditor(QMainWindow):
         self.spin_global_threshold.setSingleStep(0.1)
         self.spin_global_threshold.setValue(0.3)
         
+        self.line_device = QLineEdit()
+        self.line_device.setPlaceholderText("Ej: /dev/input/eventX o dejar vacío")
+        
         form.addRow("Intervalo Global (interval):", self.spin_global_interval)
         form.addRow("Sensibilidad Global (threshold):", self.spin_global_threshold)
+        form.addRow("Filtrar por Dispositivo (opcional):", self.line_device)
+        
+        btn_desktop = QPushButton("Crear acceso directo (.desktop) en el sistema")
+        btn_desktop.setStyleSheet("background-color: #8e44ad; color: white; padding: 8px;")
+        btn_desktop.clicked.connect(self.create_desktop_shortcut)
+        form.addRow("", btn_desktop)
         
         layout.addLayout(form)
         layout.addStretch()
@@ -333,7 +364,6 @@ class FusumaEditor(QMainWindow):
             else:
                 btn_install.setText("Instalar")
                 btn_install.setStyleSheet("background-color: #2980b9; color: white; padding: 5px 15px;")
-                # Usar default arguments en lambda para no perder el contexto del loop
                 btn_install.clicked.connect(lambda checked, n=name, b=btn_install: self.install_generic_plugin(n, b))
                 
             h_layout.addWidget(lbl_desc, stretch=1)
@@ -398,6 +428,31 @@ class FusumaEditor(QMainWindow):
         layout.addStretch()
         return tab
 
+    # === Lógica Desktop ===
+    def create_desktop_shortcut(self):
+        desktop_dir = Path.home() / ".local" / "share" / "applications"
+        desktop_dir.mkdir(parents=True, exist_ok=True)
+        
+        shortcut_path = desktop_dir / "fusuma-gui.desktop"
+        script_path = Path(__file__).resolve()
+        
+        content = f"""[Desktop Entry]
+Name=Fusuma Config
+Comment=Configurador visual para gestos de Fusuma
+Exec=python3 {script_path}
+Icon=preferences-desktop-touchpad
+Terminal=false
+Type=Application
+Categories=Settings;HardwareSettings;
+"""
+        try:
+            with open(shortcut_path, 'w') as f:
+                f.write(content)
+            os.chmod(shortcut_path, 0o755)
+            QMessageBox.information(self, "Acceso Directo Creado", f"Se creó el lanzador correctamente en:\n{shortcut_path}\n\nDeberías poder encontrar 'Fusuma Config' en el menú de aplicaciones de tu sistema.")
+        except Exception as e:
+            QMessageBox.critical(self, "Error", f"No se pudo crear el acceso directo:\n{str(e)}")
+
     # === Lógica de Plugins y Contextos ===
     def install_appmatcher_topbar(self):
         self.btn_install_plugin.setText("Instalando...")
@@ -408,7 +463,6 @@ class FusumaEditor(QMainWindow):
         if success:
             QMessageBox.information(self, "Éxito", "¡Plugin Appmatcher instalado correctamente!")
             self.btn_install_plugin.setVisible(False)
-            # Refrescar la pestaña de plugins visualmente
             self.init_ui() 
         else:
             self.btn_install_plugin.setText("Instalar Plugin Appmatcher")
@@ -418,7 +472,7 @@ class FusumaEditor(QMainWindow):
     def install_generic_plugin(self, plugin_name, btn):
         btn.setText("Instalando...")
         btn.setEnabled(False)
-        QApplication.processEvents() # Fuerza redibujar la UI antes de ejecutar comandos sincrónicos
+        QApplication.processEvents()
         
         success = self.plugin_service.install_plugin(plugin_name)
         if success:
@@ -479,10 +533,20 @@ class FusumaEditor(QMainWindow):
         if not self.config_list: return
         doc = self.config_list[self.current_idx]
 
-        # Ajustes Globales solo en la raíz (Contexto Global)
+        # Ajustes Globales solo en la raíz
         if self.current_idx == 0:
             doc['interval'] = round(self.spin_global_interval.value(), 3)
             doc['threshold'] = round(self.spin_global_threshold.value(), 3)
+            
+            dev_str = self.line_device.text().strip()
+            if dev_str:
+                if 'plugin' not in doc: doc['plugin'] = {}
+                if 'inputs' not in doc['plugin']: doc['plugin']['inputs'] = {}
+                if 'libinput_command_input' not in doc['plugin']['inputs']: doc['plugin']['inputs']['libinput_command_input'] = {}
+                doc['plugin']['inputs']['libinput_command_input']['device'] = dev_str
+            else:
+                if 'plugin' in doc and 'inputs' in doc['plugin'] and 'libinput_command_input' in doc['plugin']['inputs']:
+                    doc['plugin']['inputs']['libinput_command_input'].pop('device', None)
 
         for key in ['swipe', 'pinch', 'rotate', 'hold']:
             if key not in doc: doc[key] = {}
@@ -529,10 +593,16 @@ class FusumaEditor(QMainWindow):
         if not self.config_list: return
         doc = self.config_list[self.current_idx]
 
-        # Cargar Ajustes Globales (Solo afecta si es el Global)
+        # Cargar Ajustes Globales
         if self.current_idx == 0:
             if 'interval' in doc: self.spin_global_interval.setValue(float(doc['interval']))
             if 'threshold' in doc: self.spin_global_threshold.setValue(float(doc['threshold']))
+            
+            try:
+                dev = doc.get('plugin', {}).get('inputs', {}).get('libinput_command_input', {}).get('device', '')
+                self.line_device.setText(str(dev))
+            except Exception:
+                self.line_device.clear()
 
         swipes = doc.get('swipe', {})
         pinches = doc.get('pinch', {})
@@ -556,7 +626,7 @@ class FusumaEditor(QMainWindow):
             widget_hold = self.ui_map[fingers]['hold']
             widget_hold.load_data(holds.get(fingers, {}))
 
-    # === Lógica de Systemd ===
+    # === Systemd ===
     def generate_systemd_service(self):
         exec_path = self.line_exec_path.text().strip()
         try:
